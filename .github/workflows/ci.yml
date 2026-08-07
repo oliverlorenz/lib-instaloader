@@ -40,6 +40,7 @@ jobs:
               - 'package.json'
               - 'package-lock.json'
               - '.nvmrc'
+              - '.github/workflows/ci.yml'
             docs:
               - '*.md'
               - 'scripts/lint-readme.mjs'
