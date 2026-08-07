@@ -3,3 +3,4 @@ export * from './session';
 export * from './post';
 export * from './profile';
 export * from './story';
+export * from './hashtag';

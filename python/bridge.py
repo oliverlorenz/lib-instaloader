@@ -9,6 +9,7 @@ import commands.session  # noqa: F401
 import commands.profile  # noqa: F401
 import commands.post  # noqa: F401
 import commands.story  # noqa: F401
+import commands.hashtag  # noqa: F401
 
 
 @command("ping")

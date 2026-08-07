@@ -81,3 +81,16 @@ const stories = await storyService.getStoriesOrFail('nasa', {
   targetDir: './downloads/nasa/stories',
 });
 ```
+
+### Hashtag
+
+`HashtagService` lists recent posts for a hashtag (without the `#` prefix).
+
+- `getPosts(hashtag, options?)` → `Post[] | undefined` — `options.limit` caps how many posts are fetched; `undefined` if the hashtag does not exist.
+- `getPostsOrFail(hashtag, options?)` → `Post[]` — throws if the hashtag does not exist.
+
+```typescript
+const hashtagService = HashtagService.createInstance(pythonBridgeService);
+
+const posts = await hashtagService.getPostsOrFail('nasa', { limit: 10 });
+```

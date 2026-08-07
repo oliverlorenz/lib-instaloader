@@ -3,15 +3,12 @@ import os
 import instaloader
 
 from bridge_registry import command
+from loader_factory import build_loader
 
 
 @command("downloadPost")
 def download_post(params):
-    loader = instaloader.Instaloader()
-    session_file_path = params.get("sessionFilePath")
-    session_username = params.get("sessionUsername")
-    if session_file_path:
-        loader.load_session_from_file(session_username, filename=session_file_path)
+    loader = build_loader(params)
 
     target_dir = params["targetDir"]
     os.makedirs(target_dir, exist_ok=True)
