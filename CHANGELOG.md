@@ -1,3 +1,5 @@
+## [1.5.0](https://github.com/oliverlorenz/lib-instaloader/compare/v1.4.0...v1.5.0) (2026-08-07)
+
 ## [1.4.0](https://github.com/oliverlorenz/lib-instaloader/compare/v1.3.0...v1.4.0) (2026-08-07)
 
 ## [1.3.0](https://github.com/oliverlorenz/lib-instaloader/compare/v1.2.0...v1.3.0) (2026-08-07)
