@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-TypeScript library template. Published as `@oliverlorenz/<REPO_NAME>` to the GitHub npm registry.
+TypeScript library template. Published as `@oliverlorenz/lib-instaloader` to the GitHub npm registry.
 
 ## Commands
 
