@@ -45,6 +45,10 @@ async function waitForSpawnCallCount(count: number): Promise<void> {
   }
 }
 
+function emitLine(fakeChild: FakeChildProcess, payload: unknown): void {
+  fakeChild.stdout.emit('data', Buffer.from(`${JSON.stringify(payload)}\n`));
+}
+
 describe('PythonBridgeService', () => {
   beforeEach(() => {
     spawnMock.mockReset();
@@ -203,5 +207,128 @@ describe('PythonBridgeService', () => {
     succeed(fakeChild, { pong: true });
 
     await expect(resultPromise).resolves.toBeUndefined();
+  });
+
+  test('runInteractiveCommand resolves without prompting when no prompt is required', async () => {
+    const service = PythonBridgeService.createInstance();
+    const fakeChild = queueFakeChild();
+    const onPrompt = jest.fn();
+
+    const resultPromise = service.runInteractiveCommand('loadSession', {}, onPrompt);
+    emitLine(fakeChild, { ok: true, data: { username: 'nasa' } });
+    fakeChild.emit('close', 0);
+
+    await expect(resultPromise).resolves.toEqual({ username: 'nasa' });
+    expect(onPrompt).not.toHaveBeenCalled();
+  });
+
+  test('runInteractiveCommand forwards a prompt to onPrompt and writes the answer back', async () => {
+    const service = PythonBridgeService.createInstance();
+    const fakeChild = queueFakeChild();
+    const onPrompt = jest.fn().mockResolvedValue('123456');
+
+    const resultPromise = service.runInteractiveCommand('login', {}, onPrompt);
+    emitLine(fakeChild, { prompt: 'twoFactorCode' });
+    await waitForSpawnCallCount(1);
+    while (fakeChild.stdin.write.mock.calls.length < 2) {
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 5);
+      });
+    }
+    emitLine(fakeChild, { ok: true, data: { username: 'nasa' } });
+    fakeChild.emit('close', 0);
+
+    await expect(resultPromise).resolves.toEqual({ username: 'nasa' });
+    expect(onPrompt).toHaveBeenCalledWith({ prompt: 'twoFactorCode' });
+    expect(fakeChild.stdin.write).toHaveBeenLastCalledWith(
+      `${JSON.stringify({ input: '123456' })}\n`,
+    );
+  });
+
+  test('runInteractiveCommand throws PythonBridgeCommandError for an error result after a prompt', async () => {
+    const service = PythonBridgeService.createInstance();
+    const fakeChild = queueFakeChild();
+    const onPrompt = jest.fn().mockResolvedValue('000000');
+
+    const resultPromise = service.runInteractiveCommand('login', {}, onPrompt);
+    emitLine(fakeChild, { prompt: 'twoFactorCode' });
+    while (fakeChild.stdin.write.mock.calls.length < 2) {
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 5);
+      });
+    }
+    emitLine(fakeChild, { ok: false, errorType: 'BadCredentialsException', message: 'bad code' });
+    fakeChild.emit('close', 0);
+
+    await expect(resultPromise).rejects.toThrow(PythonBridgeCommandError);
+  });
+
+  test('runInteractiveCommand throws PythonBridgeProtocolError for malformed output', async () => {
+    const service = PythonBridgeService.createInstance();
+    const fakeChild = queueFakeChild();
+
+    const resultPromise = service.runInteractiveCommand('login', {}, jest.fn());
+    fakeChild.stdout.emit('data', Buffer.from('not json\n'));
+    fakeChild.emit('close', 0);
+
+    await expect(resultPromise).rejects.toThrow(PythonBridgeProtocolError);
+  });
+
+  test('runInteractiveCommand throws RateLimitError for a rate limit error after a prompt', async () => {
+    const service = PythonBridgeService.createInstance();
+    const fakeChild = queueFakeChild();
+    const onPrompt = jest.fn().mockResolvedValue('123456');
+
+    const resultPromise = service.runInteractiveCommand('login', {}, onPrompt);
+    emitLine(fakeChild, { prompt: 'twoFactorCode' });
+    while (fakeChild.stdin.write.mock.calls.length < 2) {
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 5);
+      });
+    }
+    emitLine(fakeChild, {
+      ok: false,
+      errorType: 'TooManyRequestsException',
+      message: 'rate limited',
+    });
+    fakeChild.emit('close', 0);
+
+    await expect(resultPromise).rejects.toThrow(RateLimitError);
+  });
+
+  test('runInteractiveCommand throws PythonRuntimeUnavailableError when instaloader is not installed', async () => {
+    const service = PythonBridgeService.createInstance();
+    const fakeChild = queueFakeChild();
+
+    const resultPromise = service.runInteractiveCommand('login', {}, jest.fn());
+    fakeChild.stderr.emit(
+      'data',
+      Buffer.from("ModuleNotFoundError: No module named 'instaloader'"),
+    );
+    fakeChild.emit('close', 1);
+
+    await expect(resultPromise).rejects.toThrow(PythonRuntimeUnavailableError);
+  });
+
+  test('runInteractiveCommand throws PythonRuntimeUnavailableError when the process cannot be spawned', async () => {
+    const service = PythonBridgeService.createInstance();
+    const fakeChild = queueFakeChild();
+
+    const resultPromise = service.runInteractiveCommand('login', {}, jest.fn());
+    fakeChild.emit('error', new Error('spawn python3 ENOENT'));
+
+    await expect(resultPromise).rejects.toThrow(PythonRuntimeUnavailableError);
+  });
+
+  test('runInteractiveCommand throws PythonBridgeTimeoutError when no response arrives in time', async () => {
+    jest.useFakeTimers();
+    const service = PythonBridgeService.createInstance({ timeoutMs: 50 });
+    queueFakeChild();
+
+    const resultPromise = service.runInteractiveCommand('login', {}, jest.fn());
+    const assertion = expect(resultPromise).rejects.toThrow(PythonBridgeTimeoutError);
+    jest.advanceTimersByTime(50);
+
+    await assertion;
   });
 });
