@@ -94,3 +94,16 @@ const hashtagService = HashtagService.createInstance(pythonBridgeService);
 
 const posts = await hashtagService.getPostsOrFail('nasa', { limit: 10 });
 ```
+
+### Location
+
+`LocationService` lists recent posts tagged with a numeric location ID (find one via a post's `location` metadata or Instagram's location search). Instagram requires a logged-in session for this endpoint — pass a `Session` in `options`.
+
+- `getPosts(locationId, options?)` → `Post[] | undefined` — `options.limit` caps how many posts are fetched; `undefined` if the location does not exist.
+- `getPostsOrFail(locationId, options?)` → `Post[]` — throws if the location does not exist.
+
+```typescript
+const locationService = LocationService.createInstance(pythonBridgeService);
+
+const posts = await locationService.getPostsOrFail('212999109', { session, limit: 10 });
+```
