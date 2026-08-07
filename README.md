@@ -37,3 +37,29 @@ const session = await sessionService.loginOrFail(
 - `loadSessionOrFail(username, sessionFilePath)` → `Session` — throws if no session file exists at that path.
 
 If Instagram requires two-factor authentication, pass an `onTwoFactorCodeRequired` callback in `options`; it is awaited for the code and the login completes within the same call. Without it, `login`/`loginOrFail` reject with `TwoFactorCallbackRequiredError`.
+
+### Profile
+
+`ProfileService` reads a profile's metadata and lists its posts. Pass a `Session` (from `SessionService.login`/`loadSession`) to access private profiles you follow.
+
+- `getProfile(username, session?)` → `Profile | undefined` — `undefined` if the profile does not exist.
+- `getProfileOrFail(username, session?)` → `Profile` — throws if the profile does not exist.
+- `getPosts(username, options?)` → `Post[] | undefined` — `options.limit` caps how many posts are fetched; `undefined` if the profile does not exist.
+- `getPostsOrFail(username, options?)` → `Post[]` — throws if the profile does not exist.
+
+### Post
+
+`PostService` downloads the media for a post returned by `ProfileService.getPosts`.
+
+- `downloadPost(post, targetDir, options?)` → `string[] | undefined` — the paths of the downloaded files, or `undefined` if the post no longer exists.
+- `downloadPostOrFail(post, targetDir, options?)` → `string[]` — throws if the post no longer exists.
+
+```typescript
+const profileService = ProfileService.createInstance(pythonBridgeService);
+const postService = PostService.createInstance(pythonBridgeService);
+
+const posts = await profileService.getPostsOrFail('nasa', { limit: 5 });
+for (const post of posts) {
+  await postService.downloadPostOrFail(post, './downloads/nasa');
+}
+```
