@@ -3,15 +3,7 @@ import os
 import instaloader
 
 from bridge_registry import command
-
-
-def _build_loader(params):
-    loader = instaloader.Instaloader()
-    session_file_path = params.get("sessionFilePath")
-    session_username = params.get("sessionUsername")
-    if session_file_path:
-        loader.load_session_from_file(session_username, filename=session_file_path)
-    return loader
+from loader_factory import build_loader
 
 
 def _download_item(loader, item, target_dir):
@@ -46,7 +38,7 @@ def _serialize_items(loader, items, target_dir):
 
 @command("getStories")
 def get_stories(params):
-    loader = _build_loader(params)
+    loader = build_loader(params)
     profile = instaloader.Profile.from_username(loader.context, params["profileUsername"])
     target_dir = params.get("targetDir")
 
@@ -64,7 +56,7 @@ def get_stories(params):
 
 @command("getHighlights")
 def get_highlights(params):
-    loader = _build_loader(params)
+    loader = build_loader(params)
     profile = instaloader.Profile.from_username(loader.context, params["profileUsername"])
     target_dir = params.get("targetDir")
 
