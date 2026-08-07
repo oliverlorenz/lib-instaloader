@@ -63,3 +63,21 @@ for (const post of posts) {
   await postService.downloadPostOrFail(post, './downloads/nasa');
 }
 ```
+
+### Story
+
+`StoryService` reads a profile's active stories and highlight reels. Both require a `Session` — Instagram only serves stories/highlights to logged-in requests. Pass `targetDir` to download each item's media as part of the same call (`items[].filePath` is set once downloaded); omit it to only fetch metadata.
+
+- `getStories(username, options?)` → `Story[] | undefined` — `undefined` if the profile does not exist.
+- `getStoriesOrFail(username, options?)` → `Story[]` — throws if the profile does not exist.
+- `getHighlights(username, options?)` → `Highlight[] | undefined` — `undefined` if the profile does not exist.
+- `getHighlightsOrFail(username, options?)` → `Highlight[]` — throws if the profile does not exist.
+
+```typescript
+const storyService = StoryService.createInstance(pythonBridgeService);
+
+const stories = await storyService.getStoriesOrFail('nasa', {
+  session,
+  targetDir: './downloads/nasa/stories',
+});
+```
