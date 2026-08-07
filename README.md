@@ -1,17 +1,17 @@
-# <REPO_NAME>
+# lib-instaloader
 
 a description
 
 ## Installation
 
-To install <REPO_NAME>, use npm:
+To install lib-instaloader, use npm:
 
 ```bash
-npm install @oliverlorenz/<REPO_NAME>
+npm install @oliverlorenz/lib-instaloader
 ```
 
 ## Usage
 
 ```typescript
-import {} from '@oliverlorenz/<REPO_NAME>';
+import {} from '@oliverlorenz/lib-instaloader';
 ```
