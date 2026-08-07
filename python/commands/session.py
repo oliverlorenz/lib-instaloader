@@ -25,6 +25,6 @@ def load_session(params):
     username = params["username"]
     session_file_path = params["sessionFilePath"]
 
-    loader = instaloader.Instaloader(quiet=True)
+    loader = instaloader.Instaloader(quiet=True, max_connection_attempts=1)
     loader.load_session_from_file(username, filename=session_file_path)
     return {"username": username, "sessionFilePath": session_file_path}
