@@ -1,7 +1,10 @@
 **
 !dist/**
+!python/**
 *.test.js
 *.test.d.ts
 *.test.d.ts.map
 .husky/
 *.tgz
+__pycache__/
+*.pyc

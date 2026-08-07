@@ -2,6 +2,19 @@
 
 a description
 
+## Requirements
+
+This library wraps the Python [instaloader](https://instaloader.github.io/) package: `npm install` gets you the TypeScript API, but Python and `instaloader` must be installed separately and available on the machine running the code.
+
+- Python 3.9+ available as `python3` on `PATH` (or pass a `pythonExecutable` to `PythonBridgeService.createInstance()`)
+- The `instaloader` Python package, pinned in this repo's `python/requirements.txt`:
+
+  ```bash
+  pip install -r node_modules/@oliverlorenz/lib-instaloader/python/requirements.txt
+  # or simply:
+  pip install instaloader
+  ```
+
 ## Installation
 
 To install lib-instaloader, use npm:
@@ -106,4 +119,20 @@ const posts = await hashtagService.getPostsOrFail('nasa', { limit: 10 });
 const locationService = LocationService.createInstance(pythonBridgeService);
 
 const posts = await locationService.getPostsOrFail('212999109', { session, limit: 10 });
+```
+
+## Troubleshooting
+
+If any call throws `PythonRuntimeUnavailableError`, Python or the `instaloader` module could not be found on the configured `pythonExecutable` (`python3` by default). See [Requirements](#requirements) above — install Python 3.9+ and run `pip install instaloader`, or pass a `pythonExecutable` pointing at a Python interpreter that has `instaloader` installed:
+
+```typescript
+const pythonBridgeService = PythonBridgeService.createInstance({
+  pythonExecutable: '/path/to/venv/bin/python3',
+});
+```
+
+You can check availability up front instead of waiting for a call to fail:
+
+```typescript
+await pythonBridgeService.checkAvailabilityOrFail();
 ```
