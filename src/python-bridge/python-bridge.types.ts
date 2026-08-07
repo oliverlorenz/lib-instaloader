@@ -16,6 +16,10 @@ export type BridgeErrorResponse = {
 
 export type BridgeResponse<TData> = BridgeSuccessResponse<TData> | BridgeErrorResponse;
 
+export type BridgePrompt = {
+  prompt: string;
+};
+
 export type PythonBridgeRetryOptions = {
   maxAttempts: number;
   baseDelayMs: number;

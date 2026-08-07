@@ -4,3 +4,6 @@
 *.tgz
 test.ts
 temp/
+__pycache__/
+*.pyc
+.venv/

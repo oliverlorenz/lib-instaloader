@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import * as path from 'node:path';
 import type {
   BridgeCommand,
+  BridgePrompt,
   BridgeResponse,
   PythonBridgeConfig,
   PythonBridgeConfigOptions,
@@ -57,6 +58,73 @@ export class PythonBridgeService {
     }
   }
 
+  public async runInteractiveCommand<TData>(
+    command: string,
+    params: Record<string, unknown>,
+    onPrompt: (prompt: BridgePrompt) => Promise<unknown>,
+  ): Promise<TData> {
+    const child = spawn(this.config.pythonExecutable, [this.config.scriptPath]);
+    const reader = this.createLineReader(child.stdout);
+    let stderr = '';
+
+    child.stderr.on('data', (chunk: Buffer): void => {
+      stderr += chunk.toString();
+    });
+
+    child.on('error', (error: Error): void => {
+      reader.abort(
+        new PythonRuntimeUnavailableError(`Failed to start python process: ${error.message}`),
+      );
+    });
+
+    child.on('close', (code: number | null): void => {
+      if (code !== 0) {
+        reader.abort(
+          this.looksLikeMissingModule(stderr)
+            ? new PythonRuntimeUnavailableError(
+                `The instaloader Python module is not installed for "${this.config.pythonExecutable}". Run "pip install -r python/requirements.txt". Details: ${stderr.trim()}`,
+              )
+            : new PythonBridgeProtocolError(
+                `Python bridge exited with code ${String(code)}: ${stderr.trim()}`,
+              ),
+        );
+      }
+    });
+
+    const timeout = setTimeout(() => {
+      child.kill();
+      reader.abort(
+        new PythonBridgeTimeoutError(
+          `Python bridge command timed out after ${this.config.timeoutMs}ms`,
+        ),
+      );
+    }, this.config.timeoutMs);
+
+    try {
+      child.stdin.write(`${JSON.stringify({ command, params } satisfies BridgeCommand)}\n`);
+
+      for (;;) {
+        const line = await reader.next();
+        const parsed = this.parseInteractiveLine<TData>(line);
+        if ('prompt' in parsed) {
+          const input = await onPrompt(parsed);
+          child.stdin.write(`${JSON.stringify({ input })}\n`);
+          continue;
+        }
+        if (!parsed.ok) {
+          if (RATE_LIMIT_ERROR_TYPES.has(parsed.errorType)) {
+            throw new RateLimitError(parsed.message);
+          }
+          throw new PythonBridgeCommandError(parsed.message, parsed.errorType);
+        }
+        return parsed.data;
+      }
+    } finally {
+      clearTimeout(timeout);
+      child.stdin.end();
+    }
+  }
+
   private async runCommandWithRetry<TData>(
     command: string,
     params: Record<string, unknown>,
@@ -95,6 +163,61 @@ export class PythonBridgeService {
     } catch {
       throw new PythonBridgeProtocolError(`Received malformed JSON from python bridge: ${raw}`);
     }
+  }
+
+  private parseInteractiveLine<TData>(raw: string): BridgePrompt | BridgeResponse<TData> {
+    try {
+      return JSON.parse(raw) as BridgePrompt | BridgeResponse<TData>;
+    } catch {
+      throw new PythonBridgeProtocolError(`Received malformed JSON from python bridge: ${raw}`);
+    }
+  }
+
+  private createLineReader(stream: NodeJS.ReadableStream): {
+    next: () => Promise<string>;
+    abort: (error: Error) => void;
+  } {
+    const lines: string[] = [];
+    const waiters: Array<{ resolve: (line: string) => void; reject: (error: Error) => void }> = [];
+    let buffer = '';
+    let abortError: Error | undefined;
+
+    stream.on('data', (chunk: Buffer): void => {
+      buffer += chunk.toString();
+      let newlineIndex = buffer.indexOf('\n');
+      while (newlineIndex !== -1) {
+        const line = buffer.slice(0, newlineIndex);
+        buffer = buffer.slice(newlineIndex + 1);
+        const waiter = waiters.shift();
+        if (waiter) {
+          waiter.resolve(line);
+        } else {
+          lines.push(line);
+        }
+        newlineIndex = buffer.indexOf('\n');
+      }
+    });
+
+    return {
+      next: async (): Promise<string> => {
+        if (abortError) {
+          throw abortError;
+        }
+        const queued = lines.shift();
+        if (queued !== undefined) {
+          return queued;
+        }
+        return new Promise<string>((resolve, reject) => {
+          waiters.push({ resolve, reject });
+        });
+      },
+      abort: (error: Error): void => {
+        abortError = error;
+        while (waiters.length > 0) {
+          waiters.shift()?.reject(error);
+        }
+      },
+    };
   }
 
   private looksLikeMissingModule(stderr: string): boolean {
