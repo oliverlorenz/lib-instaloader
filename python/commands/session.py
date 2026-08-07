@@ -9,7 +9,7 @@ def login(params):
     password = params["password"]
     session_file_path = params["sessionFilePath"]
 
-    loader = instaloader.Instaloader()
+    loader = instaloader.Instaloader(quiet=True)
     try:
         loader.login(username, password)
     except instaloader.TwoFactorAuthRequiredException:
@@ -25,6 +25,6 @@ def load_session(params):
     username = params["username"]
     session_file_path = params["sessionFilePath"]
 
-    loader = instaloader.Instaloader()
+    loader = instaloader.Instaloader(quiet=True)
     loader.load_session_from_file(username, filename=session_file_path)
     return {"username": username, "sessionFilePath": session_file_path}
