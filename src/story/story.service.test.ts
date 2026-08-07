@@ -1,10 +1,6 @@
 import { mockReset } from 'jest-mock-extended';
-import {
-  PythonBridgeCommandError,
-  RateLimitError,
-  mockPythonBridgeService,
-} from '../python-bridge';
-import { mockSession } from '../session';
+import { PythonBridgeCommandError, RateLimitError } from '../python-bridge';
+import { mockPythonBridgeService, mockSession } from '../testing';
 import { StoryService } from './story.service';
 import { mockHighlight, mockStory, mockStoryItem } from './story.mocks';
 

@@ -7,6 +7,15 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "default": "./dist/testing.js"
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "testing": ["./dist/testing.d.ts"]
     }
   },
   "files": [
@@ -52,6 +61,14 @@
   "description": "",
   "engines": {
     "node": ">=22.0.0"
+  },
+  "peerDependencies": {
+    "jest-mock-extended": "^4.0.0"
+  },
+  "peerDependenciesMeta": {
+    "jest-mock-extended": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",

@@ -136,3 +136,11 @@ You can check availability up front instead of waiting for a call to fail:
 ```typescript
 await pythonBridgeService.checkAvailabilityOrFail();
 ```
+
+## Testing
+
+`@oliverlorenz/lib-instaloader/testing` exports [`jest-mock-extended`](https://github.com/marchaos/jest-mock-extended) fixtures (`mockPythonBridgeService`, `mockSession`, `mockProfile`, `mockPost`, `mockStory`, `mockHighlight`, etc.) for reuse in your own Jest tests. It requires `jest-mock-extended` as a peer dependency and only works inside a Jest test environment — do not import it from production code:
+
+```typescript
+import { mockPythonBridgeService, mockProfile } from '@oliverlorenz/lib-instaloader/testing';
+```
