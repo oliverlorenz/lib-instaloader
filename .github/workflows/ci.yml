@@ -111,7 +111,7 @@ jobs:
       - run: npm test
       - name: Check package types (attw)
         run: npm run lint:attw
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
           cache: 'pip'
