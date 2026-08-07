@@ -2,7 +2,7 @@ import instaloader
 
 
 def build_loader(params):
-    loader = instaloader.Instaloader()
+    loader = instaloader.Instaloader(quiet=True)
     session_file_path = params.get("sessionFilePath")
     session_username = params.get("sessionUsername")
     if session_file_path:
