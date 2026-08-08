@@ -51,6 +51,20 @@ const session = await sessionService.loginOrFail(
 
 If Instagram requires two-factor authentication, pass an `onTwoFactorCodeRequired` callback in `options`; it is awaited for the code and the login completes within the same call. Without it, `login`/`loginOrFail` reject with `TwoFactorCallbackRequiredError`.
 
+#### Importing a session from a browser
+
+Instead of a scripted login, you can reuse a session already logged in on the same machine's browser — useful since Instagram tends to trust an established, human-authenticated browser session far more than a freshly scripted login:
+
+```typescript
+const session = await sessionService.importBrowserSessionOrFail('chrome', 'my-username', {
+  sessionFilePath: './my-username.session',
+});
+```
+
+- `importBrowserSession(browser, username, options)` → `Session | undefined` — `undefined` if the browser isn't logged in to Instagram, or the logged-in session belongs to a different user than `username`.
+- `importBrowserSessionOrFail(browser, username, options)` → `Session` — throws in the same cases.
+- `browser` is one of `brave`, `chrome`, `chromium`, `edge`, `firefox`, `librewolf`, `opera`, `opera_gx`, `safari`, `vivaldi` (via [`browser_cookie3`](https://github.com/borisbabic/browser_cookie3), installed alongside `instaloader` from this repo's `python/requirements.txt`).
+
 ### Profile
 
 `ProfileService` reads a profile's metadata and lists its posts. Pass a `Session` (from `SessionService.login`/`loadSession`) to access private profiles you follow.
