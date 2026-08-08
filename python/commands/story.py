@@ -8,8 +8,9 @@ from loader_factory import build_loader
 
 def _download_item(loader, item, target_dir):
     os.makedirs(target_dir, exist_ok=True)
+    loader.dirname_pattern = target_dir
     before = set(os.listdir(target_dir))
-    loader.download_storyitem(item, target=target_dir)
+    loader.download_storyitem(item, target=item.shortcode)
     after = set(os.listdir(target_dir))
     new_files = sorted(os.path.join(target_dir, name) for name in after - before)
     return new_files[0] if new_files else None
