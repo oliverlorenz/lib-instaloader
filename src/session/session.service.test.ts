@@ -181,4 +181,67 @@ describe('SessionService', () => {
       );
     });
   });
+
+  describe('importBrowserSession', () => {
+    test('returns a session on success and forwards params to the bridge', async () => {
+      mockPythonBridgeService.runCommand.mockResolvedValue(mockSession);
+
+      const session = await sessionService.importBrowserSession('chrome', 'nasa', {
+        sessionFilePath: '/tmp/nasa-session',
+      });
+
+      expect(session).toEqual(mockSession);
+      expect(mockPythonBridgeService.runCommand).toHaveBeenCalledWith('importBrowserSession', {
+        browser: 'chrome',
+        username: 'nasa',
+        sessionFilePath: '/tmp/nasa-session',
+      });
+    });
+
+    test('returns undefined when not logged in or the session belongs to a different user', async () => {
+      mockPythonBridgeService.runCommand.mockRejectedValue(
+        new PythonBridgeCommandError('mismatch', 'LoginException'),
+      );
+
+      const session = await sessionService.importBrowserSession('chrome', 'nasa', {
+        sessionFilePath: '/tmp/nasa-session',
+      });
+
+      expect(session).toBeUndefined();
+    });
+
+    test('rethrows errors that are not a login failure', async () => {
+      mockPythonBridgeService.runCommand.mockRejectedValue(new RateLimitError('too many requests'));
+
+      await expect(
+        sessionService.importBrowserSession('chrome', 'nasa', {
+          sessionFilePath: '/tmp/nasa-session',
+        }),
+      ).rejects.toThrow(RateLimitError);
+    });
+  });
+
+  describe('importBrowserSessionOrFail', () => {
+    test('returns the session when it succeeds', async () => {
+      mockPythonBridgeService.runCommand.mockResolvedValue(mockSession);
+
+      const session = await sessionService.importBrowserSessionOrFail('chrome', 'nasa', {
+        sessionFilePath: '/tmp/nasa-session',
+      });
+
+      expect(session).toEqual(mockSession);
+    });
+
+    test('throws when the import fails', async () => {
+      mockPythonBridgeService.runCommand.mockRejectedValue(
+        new PythonBridgeCommandError('mismatch', 'LoginException'),
+      );
+
+      await expect(
+        sessionService.importBrowserSessionOrFail('chrome', 'nasa', {
+          sessionFilePath: '/tmp/nasa-session',
+        }),
+      ).rejects.toThrow('Failed to import browser session for "nasa" from chrome');
+    });
+  });
 });

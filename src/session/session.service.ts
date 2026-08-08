@@ -1,7 +1,13 @@
 import type { BridgePrompt, PythonBridgeService } from '../python-bridge';
 import { PythonBridgeCommandError } from '../python-bridge';
 import { TwoFactorCallbackRequiredError } from './session.errors';
-import type { LoginCredentials, LoginOptions, Session } from './session.types';
+import type {
+  ImportBrowserSessionOptions,
+  LoginCredentials,
+  LoginOptions,
+  Session,
+  SupportedBrowser,
+} from './session.types';
 
 const CREDENTIALS_ERROR_TYPES = new Set(['BadCredentialsException', 'LoginException']);
 
@@ -66,6 +72,39 @@ export class SessionService {
     const session = await this.loadSession(username, sessionFilePath);
     if (!session) {
       throw new Error(`Failed to load session for "${username}" from "${sessionFilePath}"`);
+    }
+    return session;
+  }
+
+  public async importBrowserSession(
+    browser: SupportedBrowser,
+    username: string,
+    options: ImportBrowserSessionOptions,
+  ): Promise<Session | undefined> {
+    try {
+      return await this.pythonBridgeService.runCommand<Session>('importBrowserSession', {
+        browser,
+        username,
+        sessionFilePath: options.sessionFilePath,
+      });
+    } catch (error) {
+      if (error instanceof PythonBridgeCommandError && error.errorType === 'LoginException') {
+        return undefined;
+      }
+      throw error;
+    }
+  }
+
+  public async importBrowserSessionOrFail(
+    browser: SupportedBrowser,
+    username: string,
+    options: ImportBrowserSessionOptions,
+  ): Promise<Session> {
+    const session = await this.importBrowserSession(browser, username, options);
+    if (!session) {
+      throw new Error(
+        `Failed to import browser session for "${username}" from ${browser}: not logged in or session belongs to a different user`,
+      );
     }
     return session;
   }
