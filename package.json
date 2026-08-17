@@ -83,7 +83,7 @@
     "@typescript-eslint/eslint-plugin": "^8.66.0",
     "@typescript-eslint/parser": "^8.59.4",
     "audit-ci": "^7.1.0",
-    "conventional-changelog-conventionalcommits": "^10.2.1",
+    "conventional-changelog-conventionalcommits": "^10.3.0",
     "del-cli": "^7.0.0",
     "eslint": "^10.8.0",
     "eslint-config-prettier": "^10.1.8",
